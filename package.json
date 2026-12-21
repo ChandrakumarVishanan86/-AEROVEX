@@ -1,0 +1,12 @@
+{
+  "name": "aerovex",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AEROVEX: browser-based 3D airport operations and aviation simulation (Three.js + GSAP).",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "check": "node --check server.mjs"
+  },
+  "license": "UNLICENSED"
+}

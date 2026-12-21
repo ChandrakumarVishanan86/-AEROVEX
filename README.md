@@ -132,6 +132,3 @@ error or unexpected console error.
 
 - Three.js (MIT), GSAP (GreenSock Standard License), IBM Plex (OFL-1.1).
 - Airlines, destinations, airport layout and schedule are fictional.
-- 
-#Author
-Chandrakumar Vishanan (SLIATE)

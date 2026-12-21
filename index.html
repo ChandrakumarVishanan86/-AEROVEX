@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AEROVEX · Airport Operations Simulator</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 3l3 10 10 3-10 3-3 10-3-10-10-3 10-3z' fill='%23ffb547'/></svg>" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/three.module.js",
+      "three/addons/": "./vendor/"
+    }
+  }
+  </script>
+</head>
+<body>
+
+  <!-- Loading screen -->
+  <div id="loader" class="loader" role="status" aria-live="polite">
+    <div class="loader__inner">
+      <div class="loader__mark" aria-hidden="true">
+        <svg viewBox="0 0 64 64"><path d="M32 4l5 19 19 5-19 5-5 19-5-19-19-5 19-5z"/></svg>
+      </div>
+      <h1 class="loader__title">AEROVEX</h1>
+      <p class="loader__status" id="loaderStatus">Initialising renderer</p>
+      <div class="loader__bar"><span id="loaderBar"></span></div>
+      <p class="loader__percent" id="loaderPercent">0%</p>
+    </div>
+  </div>
+
+  <div id="app" class="app" hidden>
+
+    <!-- Top navigation -->
+    <header class="topbar glass">
+      <a class="brand" href="#simulation" aria-label="AEROVEX home">
+        <span class="brand__mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M32 4l5 19 19 5-19 5-5 19-5-19-19-5 19-5z"/></svg></span>
+        <span class="brand__name">AEROVEX</span>
+      </a>
+      <nav class="nav" aria-label="Primary">
+        <a href="#simulation" class="nav__link" data-route="simulation"><svg class="ico" viewBox="0 0 24 24"><path d="M2 16l20-4-20-4v3l12 1-12 1z"/></svg><span>Simulation</span></a>
+        <a href="#dashboard" class="nav__link" data-route="dashboard"><svg class="ico" viewBox="0 0 24 24"><path d="M3 3h8v10H3zM13 3h8v6h-8zM13 11h8v10h-8zM3 15h8v6H3z"/></svg><span>Dashboard</span></a>
+        <a href="#flights" class="nav__link" data-route="flights"><svg class="ico" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Flights</span></a>
+        <a href="#fleet" class="nav__link" data-route="fleet"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span>Fleet</span></a>
+        <a href="#about" class="nav__link" data-route="about"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg><span>About</span></a>
+      </nav>
+      <button class="icon-btn" id="navToggle" aria-label="Open menu" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </header>
+
+    <main class="views">
+
+      <!-- SIMULATION -->
+      <section class="view" id="view-simulation" data-view="simulation" aria-label="3D simulation">
+        <div id="stage" class="stage"></div>
+
+        <aside class="hud glass" aria-label="Simulation controls">
+          <div class="hud__group">
+            <span class="hud__label">Camera</span>
+            <div class="segmented" role="radiogroup" aria-label="Camera mode">
+              <button class="seg is-active" data-cam="orbit" role="radio" aria-checked="true">Orbit</button>
+              <button class="seg" data-cam="tower" role="radio" aria-checked="false">Tower</button>
+              <button class="seg" data-cam="follow" role="radio" aria-checked="false">Follow</button>
+              <button class="seg" data-cam="apron" role="radio" aria-checked="false">Apron</button>
+            </div>
+          </div>
+          <div class="hud__group">
+            <span class="hud__label">Time of day</span>
+            <div class="segmented" role="radiogroup" aria-label="Time of day">
+              <button class="seg is-active" data-time="day" role="radio" aria-checked="true">Day</button>
+              <button class="seg" data-time="dusk" role="radio" aria-checked="false">Dusk</button>
+              <button class="seg" data-time="night" role="radio" aria-checked="false">Night</button>
+            </div>
+          </div>
+          <div class="hud__group">
+            <span class="hud__label">Weather</span>
+            <div class="segmented" role="radiogroup" aria-label="Weather">
+              <button class="seg is-active" data-weather="clear" role="radio" aria-checked="true">Clear</button>
+              <button class="seg" data-weather="rain" role="radio" aria-checked="false">Rain</button>
+              <button class="seg" data-weather="fog" role="radio" aria-checked="false">Fog</button>
+            </div>
+          </div>
+          <div class="hud__group">
+            <span class="hud__label">Sim speed <output id="speedOut">1×</output></span>
+            <div class="segmented" role="radiogroup" aria-label="Simulation speed">
+              <button class="seg" data-speed="0" role="radio" aria-checked="false">Pause</button>
+              <button class="seg is-active" data-speed="1" role="radio" aria-checked="true">1×</button>
+              <button class="seg" data-speed="2" role="radio" aria-checked="false">2×</button>
+              <button class="seg" data-speed="5" role="radio" aria-checked="false">5×</button>
+            </div>
+          </div>
+          <div class="hud__row">
+            <button class="btn btn--ghost" id="btnFullscreen" aria-label="Toggle fullscreen">Fullscreen</button>
+            <button class="btn btn--ghost" id="btnReset" aria-label="Reset camera">Reset view</button>
+          </div>
+          <p class="hud__hint">Drag to orbit · Scroll to zoom · WASD to move · Click aircraft or buildings to inspect</p>
+        </aside>
+
+        <aside class="inspector glass" id="inspector" aria-live="polite" aria-label="Selected object">
+          <div class="inspector__empty" id="inspectorEmpty">
+            <p class="inspector__title">Nothing selected</p>
+            <p class="muted">Click an aircraft, terminal or tower to see its details.</p>
+          </div>
+          <div class="inspector__body" id="inspectorBody" hidden></div>
+          <button class="icon-btn inspector__close" id="inspectorClose" aria-label="Close inspector">
+            <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </aside>
+
+        <div class="legend glass" aria-hidden="true">
+          <span><i class="dot dot--arr"></i>Arriving</span>
+          <span><i class="dot dot--dep"></i>Departing</span>
+          <span><i class="dot dot--ground"></i>On ground</span>
+          <span><i class="dot dot--veh"></i>Ground vehicle</span>
+        </div>
+
+        <div class="fps glass" aria-hidden="true"><span id="fpsOut">--</span> fps · <span id="drawOut">--</span> draw calls</div>
+      </section>
+
+      <!-- DASHBOARD -->
+      <section class="view" id="view-dashboard" data-view="dashboard" aria-label="Operations dashboard" hidden>
+        <div class="page">
+          <header class="page__head">
+            <h2>Operations overview</h2>
+            <p class="muted" id="dashClock">—</p>
+          </header>
+
+          <div class="kpis">
+            <article class="kpi glass"><p class="kpi__label">Active aircraft</p><p class="kpi__value" id="kpiActive">0</p><p class="kpi__sub">in the simulated airspace</p></article>
+            <article class="kpi glass"><p class="kpi__label">On-time rate</p><p class="kpi__value" id="kpiOnTime">0%</p><p class="kpi__sub">arrivals and departures</p></article>
+            <article class="kpi glass"><p class="kpi__label">Runway utilisation</p><p class="kpi__value" id="kpiRunway">0%</p><p class="kpi__sub">both runways combined</p></article>
+            <article class="kpi glass"><p class="kpi__label">Terminal occupancy</p><p class="kpi__value" id="kpiTerminal">0%</p><p class="kpi__sub">gates in use</p></article>
+          </div>
+
+          <div class="grid-2">
+            <article class="panel glass">
+              <header class="panel__head"><h3>Runway status</h3></header>
+              <ul class="runways" id="runwayList"></ul>
+            </article>
+            <article class="panel glass">
+              <header class="panel__head"><h3>Terminal status</h3></header>
+              <ul class="terminals" id="terminalList"></ul>
+            </article>
+          </div>
+
+          <div class="grid-2">
+            <article class="panel glass">
+              <header class="panel__head"><h3>Weather</h3></header>
+              <div class="weather" id="weatherBox"></div>
+            </article>
+            <article class="panel glass">
+              <header class="panel__head"><h3>Movements per hour</h3></header>
+              <canvas id="chartMovements" class="chart" height="220" aria-label="Movements per hour chart"></canvas>
+            </article>
+          </div>
+
+          <article class="panel glass">
+            <header class="panel__head"><h3>Active aircraft</h3></header>
+            <div class="table-wrap">
+              <table class="table" id="activeTable">
+                <thead><tr><th>Flight</th><th>Type</th><th>Phase</th><th>Runway</th><th>Gate</th><th>Progress</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- FLIGHTS -->
+      <section class="view" id="view-flights" data-view="flights" aria-label="Flight schedule" hidden>
+        <div class="page">
+          <header class="page__head">
+            <h2>Flight schedule</h2>
+            <div class="toolbar">
+              <div class="segmented" role="radiogroup" aria-label="Filter flights">
+                <button class="seg is-active" data-filter="all" role="radio" aria-checked="true">All</button>
+                <button class="seg" data-filter="arr" role="radio" aria-checked="false">Arrivals</button>
+                <button class="seg" data-filter="dep" role="radio" aria-checked="false">Departures</button>
+              </div>
+              <input type="search" id="flightSearch" class="input" placeholder="Search flight or airline" aria-label="Search flights" />
+            </div>
+          </header>
+          <article class="panel glass">
+            <div class="table-wrap">
+              <table class="table" id="scheduleTable">
+                <thead><tr><th>Time</th><th>Flight</th><th>Airline</th><th>Route</th><th>Type</th><th>Gate</th><th>Status</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- FLEET -->
+      <section class="view" id="view-fleet" data-view="fleet" aria-label="Aircraft fleet" hidden>
+        <div class="page">
+          <header class="page__head"><h2>Fleet</h2><p class="muted">Select an aircraft to view it in the simulation.</p></header>
+          <div class="fleet" id="fleetGrid"></div>
+        </div>
+      </section>
+
+      <!-- ABOUT -->
+      <section class="view" id="view-about" data-view="about" aria-label="About AEROVEX" hidden>
+        <div class="page page--narrow">
+          <header class="page__head"><h2>About AEROVEX</h2></header>
+          <article class="panel glass prose">
+            <p>AEROVEX is a browser-based airport operations simulator. The airfield, terminal, control tower and hangars are built from real Three.js geometry and lit with shadow-casting lights. Every aircraft and vehicle moves along a path, and each movement is a state in the simulation clock.</p>
+            <h3>Controls</h3>
+            <ul>
+              <li>Drag with the left mouse button to orbit. Right-drag or Shift-drag to pan.</li>
+              <li>Scroll to zoom.</li>
+              <li>W A S D to move the camera across the apron. Shift speeds it up.</li>
+              <li>Click an aircraft, the terminal or the tower to inspect it.</li>
+              <li>Press <kbd>F</kbd> for fullscreen and <kbd>1</kbd>–<kbd>4</kbd> to switch camera.</li>
+            </ul>
+            <h3>Credits</h3>
+            <p>Three.js and GSAP are used under their open-source licences. Aircraft are procedural models; drop optimised GLB files into <code>assets/models/</code> to replace them (see README).</p>
+          </article>
+        </div>
+      </section>
+
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="vendor/gsap/gsap.min.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
